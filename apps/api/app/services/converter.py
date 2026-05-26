@@ -31,10 +31,22 @@ def get_format_category(fmt: str) -> str:
     return "unknown"
 
 
+RESOLUTION_MAP = {
+    "360p": "640x360",
+    "480p": "854x480",
+    "720p": "1280x720",
+    "1080p": "1920x1080",
+    "1440p": "2560x1440",
+    "2160p": "3840x2160",
+}
+
+
 async def convert_file(
     file: UploadFile,
     target_format: str,
     quality: int | None = None,
+    resolution: str | None = None,
+    bitrate: str | None = None,
 ) -> ConversionResult:
     target_format = target_format.lower().lstrip(".")
     if target_format not in ALL_FORMATS:
@@ -54,9 +66,9 @@ async def convert_file(
         if category == "image":
             _convert_image(input_path, output_path, target_format, quality)
         elif category == "video":
-            _convert_video(input_path, output_path, target_format)
+            _convert_video(input_path, output_path, target_format, resolution)
         elif category == "audio":
-            _convert_audio(input_path, output_path, target_format)
+            _convert_audio(input_path, output_path, target_format, bitrate)
         elif category == "document":
             _convert_document(input_path, output_path, target_format)
         else:
@@ -86,17 +98,25 @@ def _convert_image(input_path: str, output_path: str, target_format: str, qualit
     img.save(output_path, format=save_format, **kwargs)
 
 
-def _convert_video(input_path: str, output_path: str, target_format: str):
+def _convert_video(input_path: str, output_path: str, target_format: str, resolution: str | None = None):
     import subprocess
 
-    cmd = ["ffmpeg", "-i", input_path, "-y", output_path]
+    cmd = ["ffmpeg", "-i", input_path, "-y"]
+    if resolution:
+        size = RESOLUTION_MAP.get(resolution)
+        if size:
+            cmd.extend(["-vf", f"scale={size}"])
+    cmd.append(output_path)
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-def _convert_audio(input_path: str, output_path: str, target_format: str):
+def _convert_audio(input_path: str, output_path: str, target_format: str, bitrate: str | None = None):
     import subprocess
 
-    cmd = ["ffmpeg", "-i", input_path, "-y", output_path]
+    cmd = ["ffmpeg", "-i", input_path, "-y"]
+    if bitrate:
+        cmd.extend(["-b:a", bitrate])
+    cmd.append(output_path)
     subprocess.run(cmd, check=True, capture_output=True)
 
 
