@@ -14,7 +14,10 @@ async def convert(
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided")
 
-    result = await convert_file(file, target_format)
+    try:
+        result = await convert_file(file, target_format)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     return FileResponse(
         path=result.output_path,
         filename=result.output_filename,

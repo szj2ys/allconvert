@@ -70,4 +70,4 @@ class TestImageConversion:
             files={"file": ("test.png", img_bytes, "image/png")},
             data={"target_format": "xyz"},
         )
-        assert resp.status_code == 500
+        assert resp.status_code == 400
