@@ -31,7 +31,11 @@ def get_format_category(fmt: str) -> str:
     return "unknown"
 
 
-async def convert_file(file: UploadFile, target_format: str) -> ConversionResult:
+async def convert_file(
+    file: UploadFile,
+    target_format: str,
+    quality: int | None = None,
+) -> ConversionResult:
     target_format = target_format.lower().lstrip(".")
     if target_format not in ALL_FORMATS:
         raise ValueError(f"Unsupported target format: {target_format}")
@@ -48,7 +52,7 @@ async def convert_file(file: UploadFile, target_format: str) -> ConversionResult
 
     try:
         if category == "image":
-            _convert_image(input_path, output_path, target_format)
+            _convert_image(input_path, output_path, target_format, quality)
         elif category == "video":
             _convert_video(input_path, output_path, target_format)
         elif category == "audio":
@@ -64,7 +68,7 @@ async def convert_file(file: UploadFile, target_format: str) -> ConversionResult
     return ConversionResult(output_path=output_path, output_filename=output_filename)
 
 
-def _convert_image(input_path: str, output_path: str, target_format: str):
+def _convert_image(input_path: str, output_path: str, target_format: str, quality: int | None = None):
     from PIL import Image
 
     img = Image.open(input_path)
@@ -73,7 +77,13 @@ def _convert_image(input_path: str, output_path: str, target_format: str):
         save_format = "JPEG"
     if save_format in ("JPEG", "WEBP"):
         img = img.convert("RGB")
-    img.save(output_path, format=save_format)
+
+    kwargs: dict = {}
+    if quality is not None:
+        quality = max(1, min(100, quality))
+        kwargs["quality"] = quality
+
+    img.save(output_path, format=save_format, **kwargs)
 
 
 def _convert_video(input_path: str, output_path: str, target_format: str):
